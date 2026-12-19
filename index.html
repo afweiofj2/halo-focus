@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Halo Focus</title>
+  <meta name="theme-color" content="#08080f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Halo">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Shield screen (shown when opened via a Shortcuts automation link) -->
+  <section id="shield" class="shield hidden" aria-live="polite">
+    <div class="orb orb-shield"></div>
+    <div class="shield-body">
+      <div class="shield-app" id="shieldApp">App</div>
+      <h1 id="shieldTitle">is blocked</h1>
+      <p id="shieldMsg" class="muted"></p>
+      <div id="shieldTimer" class="shield-timer"></div>
+      <div id="shieldBreath" class="breath hidden">
+        <div class="breath-ring"></div>
+        <p class="muted">Breathe in… and out.</p>
+      </div>
+      <button id="shieldClose" class="btn primary wide">Back to focus</button>
+    </div>
+  </section>
+
+  <main id="app">
+    <!-- FOCUS -->
+    <section class="view active" id="view-focus">
+      <header class="top">
+        <div>
+          <p class="eyebrow" id="greeting">Good morning</p>
+          <h1>Focus</h1>
+        </div>
+        <div class="gem" title="Focus streak"><span>◆</span><b id="streak">0</b></div>
+      </header>
+
+      <div class="orb-wrap">
+        <div class="orb" id="orb"></div>
+        <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="92" class="ring-bg"/>
+          <circle cx="100" cy="100" r="92" class="ring-fg" id="ringFg"/>
+        </svg>
+        <div class="orb-text">
+          <div id="timer" class="timer">25:00</div>
+          <div id="timerSub" class="muted small">Ready when you are</div>
+        </div>
+      </div>
+
+      <div id="lockBanner" class="lock-banner hidden">
+        <span>🔒</span><div><b>Hard Mode is on</b><br><span class="small">Nothing can be unblocked until the timer ends.</span></div>
+      </div>
+
+      <div id="setupCard" class="card">
+        <p class="label">Duration</p>
+        <div class="chips" id="durChips">
+          <button data-min="15">15m</button>
+          <button data-min="25" class="on">25m</button>
+          <button data-min="45">45m</button>
+          <button data-min="60">1h</button>
+          <button data-min="120">2h</button>
+          <button data-min="240">4h</button>
+        </div>
+        <div class="row between toggle-row">
+          <div>
+            <b>Hard Mode</b>
+            <p class="muted small">No way to end early, edit block lists, or delete schedules.</p>
+          </div>
+          <label class="switch"><input type="checkbox" id="hardToggle"><span></span></label>
+        </div>
+      </div>
+
+      <button id="startBtn" class="btn primary wide big">Start session</button>
+      <button id="endBtn" class="btn ghost wide hidden">End session early</button>
+
+      <div class="card">
+        <div class="row between"><b>Blocking</b><a class="link" data-go="blocks">Edit</a></div>
+        <div id="blockSummary" class="summary"></div>
+      </div>
+    </section>
+
+    <!-- BLOCKS -->
+    <section class="view" id="view-blocks">
+      <header class="top"><div><p class="eyebrow">What to block</p><h1>Block list</h1></div></header>
+      <div class="lock-note hidden">🔒 Locked by Hard Mode</div>
+      <div class="card">
+        <p class="label">Apps</p>
+        <div id="appList" class="list"></div>
+        <form id="addAppForm" class="add-row">
+          <input id="addAppInput" placeholder="Add an app (e.g. Reddit)" autocomplete="off">
+          <button class="btn small-btn">Add</button>
+        </form>
+      </div>
+      <div class="card">
+        <p class="label">Websites</p>
+        <div id="siteList" class="list"></div>
+        <form id="addSiteForm" class="add-row">
+          <input id="addSiteInput" placeholder="example.com" autocapitalize="off" autocomplete="off" inputmode="url">
+          <button class="btn small-btn">Add</button>
+        </form>
+      </div>
+      <p class="muted small pad">These lists drive the shield screen and the setup guides in <a class="link" data-go="setup">Setup</a>, which turn them into real iOS blocking.</p>
+    </section>
+
+    <!-- SCHEDULES -->
+    <section class="view" id="view-schedule">
+      <header class="top"><div><p class="eyebrow">Automatic</p><h1>Schedules</h1></div>
+        <button class="icon-btn" id="newSchedBtn" aria-label="New schedule">＋</button></header>
+      <div class="lock-note hidden">🔒 Locked by Hard Mode</div>
+      <div id="schedList"></div>
+      <p id="schedEmpty" class="muted pad center">No schedules yet. Tap ＋ to block automatically, like "Work 9–5" or "Bedtime".</p>
+    </section>
+
+    <!-- INSIGHTS -->
+    <section class="view" id="view-insights">
+      <header class="top"><div><p class="eyebrow">Your progress</p><h1>Insights</h1></div></header>
+      <div class="stats">
+        <div class="stat"><span class="muted small">Today</span><b id="stToday">0m</b></div>
+        <div class="stat"><span class="muted small">This week</span><b id="stWeek">0m</b></div>
+        <div class="stat"><span class="muted small">Sessions</span><b id="stCount">0</b></div>
+        <div class="stat"><span class="muted small">Completed</span><b id="stRate">–</b></div>
+      </div>
+      <div class="card">
+        <p class="label">Last 7 days</p>
+        <div id="bars" class="bars"></div>
+      </div>
+      <div class="card">
+        <p class="label">Recent sessions</p>
+        <div id="historyList" class="list"></div>
+      </div>
+    </section>
+
+    <!-- SETUP -->
+    <section class="view" id="view-setup">
+      <header class="top"><div><p class="eyebrow">Make it real</p><h1>Setup</h1></div></header>
+
+      <div class="card warn">
+        <b>Why this needs setup</b>
+        <p class="small">iOS doesn't let any web app block other apps or websites. Halo shows a full-screen shield and locks itself in Hard Mode. The steps below connect it to iOS's built-in tools so blocking actually happens.</p>
+      </div>
+
+      <details class="card" open>
+        <summary><b>1 · Shield apps with Shortcuts</b></summary>
+        <ol class="steps small">
+          <li>Open <b>Shortcuts</b> → <b>Automation</b> → <b>＋</b> → <b>App</b>.</li>
+          <li>Choose the app (e.g. Instagram), select <b>Is Opened</b>, and choose <b>Run Immediately</b>.</li>
+          <li>Add the action <b>Open URLs</b> and paste the link for that app from below.</li>
+          <li>Repeat for each app.</li>
+        </ol>
+        <p class="muted small">Each link has your schedules built in, so the shield knows when an app is blocked. If you change your schedules, copy fresh links. The automation runs every time the app opens. Outside block times the shield just tells you you're free.</p>
+        <div id="shortcutLinks" class="list"></div>
+      </details>
+
+      <details class="card">
+        <summary><b>2 · Block websites (Screen Time)</b></summary>
+        <ol class="steps small">
+          <li><b>Settings</b> → <b>Screen Time</b> → <b>Content &amp; Privacy Restrictions</b> → turn on.</li>
+          <li><b>App Store, Media, Web &amp; Games</b> → <b>Web Content</b> → <b>Limit Adult Websites</b>.</li>
+          <li>Under <b>Never Allow</b>, add each site below.</li>
+        </ol>
+        <div id="siteCopy" class="codebox"></div>
+        <button class="btn small-btn" id="copySites">Copy list</button>
+      </details>
+
+      <details class="card">
+        <summary><b>3 · True Hard Mode (can't be bypassed)</b></summary>
+        <ol class="steps small">
+          <li><b>Settings</b> → <b>Screen Time</b> → <b>Downtime</b>: match it to your Halo schedule.</li>
+          <li><b>App Limits</b> → add your blocked apps, set 1 minute, turn on <b>Block at End of Limit</b>.</li>
+          <li><b>Lock Screen Time Settings</b>: let a friend type a passcode you don't know.</li>
+        </ol>
+        <p class="muted small">This is the only way on iOS to make unblocking truly impossible without a native app.</p>
+      </details>
+
+      <details class="card">
+        <summary><b>4 · Install Halo on your Home Screen</b></summary>
+        <ol class="steps small">
+          <li>Open this site in <b>Safari</b>.</li>
+          <li>Tap <b>Share</b> → <b>Add to Home Screen</b> → <b>Add</b>.</li>
+          <li>Open Halo from its icon. It runs full-screen and works offline.</li>
+        </ol>
+      </details>
+
+      <div class="card">
+        <div class="row between"><b>Reset all data</b><button class="btn danger small-btn" id="resetBtn">Reset</button></div>
+        <p class="muted small">Disabled while Hard Mode is active.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button data-go="focus" class="on"><span>◉</span>Focus</button>
+    <button data-go="blocks"><span>⊘</span>Block</button>
+    <button data-go="schedule"><span>◷</span>Schedule</button>
+    <button data-go="insights"><span>▮</span>Insights</button>
+    <button data-go="setup"><span>⚙</span>Setup</button>
+  </nav>
+
+  <!-- Schedule editor sheet -->
+  <div class="sheet-bg hidden" id="schedSheet">
+    <form class="sheet" id="schedForm">
+      <div class="grabber"></div>
+      <h2 id="schedSheetTitle">New schedule</h2>
+      <label class="field">Name<input id="sName" value="Deep Work" required maxlength="30"></label>
+      <div class="row gap">
+        <label class="field">Start<input type="time" id="sStart" value="09:00" required></label>
+        <label class="field">End<input type="time" id="sEnd" value="17:00" required></label>
+      </div>
+      <p class="label">Days</p>
+      <div class="chips days" id="sDays"></div>
+      <div class="row between toggle-row">
+        <div><b>Hard Mode</b><p class="muted small">Can't be edited or deleted while running.</p></div>
+        <label class="switch"><input type="checkbox" id="sHard"><span></span></label>
+      </div>
+      <div class="row gap">
+        <button type="button" class="btn ghost" id="schedCancel">Cancel</button>
+        <button class="btn primary">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Give-up confirmation (normal mode) -->
+  <div class="sheet-bg hidden" id="quitSheet">
+    <div class="sheet center">
+      <div class="grabber"></div>
+      <h2>Take a breath</h2>
+      <p class="muted">You're <b id="quitPct">0%</b> through this session. Still want to stop?</p>
+      <div class="breath"><div class="breath-ring"></div></div>
+      <button class="btn danger wide" id="quitConfirm" disabled>Wait 10s…</button>
+      <button class="btn primary wide" id="quitCancel">Keep focusing</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
